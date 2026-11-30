@@ -4,7 +4,8 @@
 
 Automatic esports calendar generator in iCalendar format (.ics). Tracks matches from CS2, Valorant, League of Legends, and Rocket League from Brazilian teams.
 </div> 
-# 🌐 Live Website
+
+## 🌐 Live Website
 
 **🔗 Frontend :** [https://otaviozanon.github.io/esportCalendar/](https://otaviozanon.github.io/esportCalendar/)
 
