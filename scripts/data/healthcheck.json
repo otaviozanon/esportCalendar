@@ -1,18 +1,18 @@
 {
-  "timestamp": "2026-12-01T09:00:47.186648+00:00",
+  "timestamp": "2026-12-01T09:14:26.389128+00:00",
   "success": true,
   "stats": {
     "events_added": 0,
-    "events_scraped": 68,
-    "execution_time_seconds": 30.58
+    "events_scraped": 67,
+    "execution_time_seconds": 252.22
   },
   "games": {
     "VAL": {
       "added": 0,
-      "scraped": 58,
+      "scraped": 57,
       "filtered": 57,
       "skipped_tbd": 0,
-      "skipped_past": 1,
+      "skipped_past": 0,
       "skipped_invalid": 0
     },
     "RL": {
