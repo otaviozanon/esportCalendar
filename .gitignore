@@ -146,6 +146,10 @@ cython_debug/
 .DS_Store
 Thumbs.db
 
+# Cloudflare Worker
+.wrangler/
+node_modules/
+
 # Project specific
 # calendar.ics  <-- NOT IGNORED because it is tracked in this repo
 # state.json    <-- NOT IGNORED because it is tracked in this repo

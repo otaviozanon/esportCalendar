@@ -1,0 +1,12 @@
+name = "esportcalendar-scheduler"
+main = "index.js"
+compatibility_date = "2026-12-01"
+
+# Limite do plano free: 5 crons por Worker, granularidade de 1min.
+[triggers]
+crons = ["*/10 * * * *"]
+
+[vars]
+REPO = "otaviozanon/esportCalendar"
+WORKFLOW = "update-ics.yml"
+REF = "main"

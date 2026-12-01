@@ -92,6 +92,10 @@ SCRAPE_DO_API_KEY    # Scrape.do API key (fallback, optional)
 
 At least one API key is required. If both are provided, Bright Data is used first with automatic fallback to Scrape.do on errors.
 
+### Reliable Scheduling
+
+The GitHub `schedule` trigger is best-effort and can be delayed for hours on low-traffic repos. Deploy `workers/scheduler` (Cloudflare Worker, free plan) to dispatch the workflow every 10 minutes. Setup: see [`workers/scheduler/README.md`](workers/scheduler/README.md).
+
 ### Customizing Teams
 
 Edit `scripts/core/config.py` to modify `GAMES_CONFIG`:
