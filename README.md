@@ -26,7 +26,7 @@ Automatic esports calendar generator in iCalendar format (.ics). Tracks matches 
 - 🇧🇷 **Brazilian Teams**: Tracks specific Brazilian teams in each game
 - ⚡ **Source Fallback**: Primary: egamersworld → Fallback: tips.gg (auto-switches on scrape failure)
 - 🔄 **Dual-API**: egamersworld via Scrape.do; tips.gg via Bright Data (with Scrape.do fallback)
-- 🔄 **Smart Scheduling**: CS2 every 50min, others 2x/day (auto-adjusts on API fallback)
+- 🔄 **Smart Scheduling**: CS2 every 60min, others 2x/day (auto-adjusts on API fallback)
 - 🪶 **Lightweight**: No heavy dependencies (no Selenium/ChromeDriver)
 - 🔔 **Reminders**: Adds alerts 15 minutes before each event
 
@@ -91,6 +91,18 @@ SCRAPE_DO_API_KEY    # Scrape.do API key (fallback, optional)
 ```
 
 At least one API key is required. If both are provided, Bright Data is used first with automatic fallback to Scrape.do on errors.
+
+### Reliable Scheduling
+
+GitHub Actions `schedule` is heavily throttled on low-traffic repos (observed gaps of 5-11h instead of the configured 10min). To keep the calendar fresh, trigger the workflow externally every 10 minutes:
+
+```
+POST https://api.github.com/repos/otaviozanon/esportCalendar/actions/workflows/update-ics.yml/dispatches
+Authorization: Bearer <fine-grained PAT with Actions:write>
+Body: {"ref":"main"}
+```
+
+Use a free cron service (e.g. cron-job.org) and store the PAT in its settings. The workflow's own `state.json` gate still limits real scrapes: CS2 every 60min, VAL/RL/LOL at 6h and 18h (~900 requests/month total).
 
 ### Customizing Teams
 

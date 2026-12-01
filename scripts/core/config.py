@@ -25,12 +25,7 @@ TIPS_URL_HINT = "https://tips.gg/matches/"
 SOURCE_MARKER_EGAMERSWORLD = "X-SETT-SOURCE:EGAMERSWORLD"
 EGAMERSWORLD_URL_HINT = "egamersworld.com"
 EGAMERSWORLD_BASE_URL = "https://pt.egamersworld.com"
-# O site exibe horarios no fuso do visitante (via IP do proxy do Scrape.do).
-# Com geoCode=br o render fica deterministico em UTC-2 (offset fixo, sem DST).
-# Soma este offset para converter o horario exibido para UTC.
-EGAMERSWORLD_TZ_OFFSET_HOURS = 2
-# Scrape.do (render=true) as vezes retorna a pagina antes do conteudo carregar.
-# Numero de tentativas de fetch e espera entre elas.
+# Numero de tentativas de fetch e espera entre elas quando o payload vem vazio.
 EGAMERSWORLD_FETCH_ATTEMPTS = 3
 EGAMERSWORLD_RETRY_DELAY = 3
 
@@ -58,10 +53,9 @@ EVENT_DURATION_HOURS = 2
 ALARM_MINUTES_BEFORE = 15
 
 # Configuracoes de frequencia (dependem da API ativa)
-# Bright Data (primario): CS2 a cada 50min (~27x/dia), outros 2x/dia
-# Calculo: 5000 req/mes - (3 jogos × 2x/dia × 5 req × 30 dias) = 4100 req
-# 4100 ÷ 5 req = 820 exec/mes ÷ 30 dias = 27 exec/dia = ~50min
-CS2_RUN_INTERVAL_MINUTES_BRIGHTDATA = 50
+# egamersworld usa Scrape.do (1k req/mes): CS2 a cada 60min = 24x/dia.
+# 24 (CS2) + 6 (VAL/RL/LOL em 6h/18h) = 30 req/dia = ~900/mes, sobra ~125 p/ retries.
+CS2_RUN_INTERVAL_MINUTES_BRIGHTDATA = 60
 VAL_RL_LOL_RUN_HOURS_BRIGHTDATA = [6, 18]
 
 # Scrape.do (fallback): CS2 3x/dia, outros 1x/dia
@@ -113,6 +107,7 @@ class ScrapStats:
     skipped_tbd: int = 0
     skipped_past: int = 0
     skipped_not_allowed: int = 0
+    skipped_invalid: int = 0
     matches: List[ScrapedMatch] = field(default_factory=list)
 
 

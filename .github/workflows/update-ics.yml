@@ -2,16 +2,22 @@ name: Atualizar Calendário E-sports
 
 on:
   schedule:
-    # Executa a cada 10 minutos, mas o script controla internamente:
-    # - CS2: scrape a cada 50min (Bright Data limit: 5000 req/mês) - raspa hoje + amanha sempre
-    # - VAL/LOL/RL: scrape a cada 60min (Scrape.do fallback)
-    # O código verifica timestamps em state.json antes de fazer requisições
+    # ATENCAO: o cron do GitHub e fortemente atrasado em repos de pouco trafego
+    # (observado: 5-11h entre execucoes, nao 10min). Para tempo real, dispare
+    # workflow_dispatch por um cron externo (ex: cron-job.org) a cada 10min.
+    # O script controla a frequencia real via state.json:
+    # - CS2: a cada 60min no egamersworld (Scrape.do, ~900 req/mes no total)
+    # - VAL/LOL/RL: 6h e 18h
     - cron: "*/10 * * * *" # A cada 10 minutos
   workflow_dispatch:
 
 permissions:
   contents: write
   actions: read
+
+concurrency:
+  group: update-ics
+  cancel-in-progress: false
 
 jobs:
   build:

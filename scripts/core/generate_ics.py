@@ -348,12 +348,14 @@ def main() -> bool:
                     aggregated_stats.skipped_not_allowed += stats.skipped_not_allowed
                     aggregated_stats.skipped_tbd += stats.skipped_tbd
                     aggregated_stats.skipped_past += stats.skipped_past
+                    aggregated_stats.skipped_invalid += stats.skipped_invalid
                     aggregated_stats.added += stats.added
                     aggregated_stats.matches.extend(stats.matches)
 
                     logger.info(
                         f"FONTE egamersworld | ENCONTRADOS ( {stats.scripts_total} ) "
                         f"| NAO PERMITIDOS ( {stats.skipped_not_allowed} ) "
+                        f"| INVALIDOS ( {stats.skipped_invalid} ) "
                         f"| ADICIONADOS ( {stats.added} )"
                     )
                 except Exception as e:
@@ -392,7 +394,8 @@ def main() -> bool:
                 "scraped": aggregated_stats.scripts_total,
                 "filtered": aggregated_stats.skipped_not_allowed,
                 "skipped_tbd": aggregated_stats.skipped_tbd,
-                "skipped_past": aggregated_stats.skipped_past
+                "skipped_past": aggregated_stats.skipped_past,
+                "skipped_invalid": aggregated_stats.skipped_invalid
             }
 
             if aggregated_stats.matches:

@@ -1,12 +1,13 @@
 """
 Web scraping de partidas (egamersworld primario + tips.gg fallback) com fallback automatico entre APIs.
-Primario: Bright Data (5k req/mes) | Fallback: Scrape.do (1k req/mes)
 egamersworld usa Scrape.do direto (Bright Data bloqueia por politica de gambling).
+tips.gg usa Bright Data (5k req/mes) com Scrape.do (1k req/mes) como fallback.
 """
 
 import json
+import re
 import time
-from datetime import datetime, date, timedelta
+from datetime import datetime, date
 from typing import Optional, List, Tuple, Set
 from enum import Enum
 
@@ -26,7 +27,6 @@ from config import (
     SOURCE_MARKER,
     SOURCE_MARKER_EGAMERSWORLD,
     EGAMERSWORLD_BASE_URL,
-    EGAMERSWORLD_TZ_OFFSET_HOURS,
     EGAMERSWORLD_FETCH_ATTEMPTS,
     EGAMERSWORLD_RETRY_DELAY,
     BR_TZ_NAME,
@@ -106,8 +106,8 @@ def _fetch_brightdata(url: str, timeout: int = 60) -> Optional[str]:
         raise
 
 
-def _fetch_scrapedo(url: str, timeout: int = 60) -> Optional[str]:
-    """Busca via Scrape.do."""
+def _fetch_scrapedo(url: str, timeout: int = 60, render: bool = True) -> Optional[str]:
+    """Busca via Scrape.do. render=False le o HTML bruto (mais barato e sem esperar hidratacao)."""
     if not SCRAPE_DO_API_KEY:
         logger.error("❌ Scrape.do API key nao configurada")
         return None
@@ -115,9 +115,10 @@ def _fetch_scrapedo(url: str, timeout: int = 60) -> Optional[str]:
     params = {
         "token": SCRAPE_DO_API_KEY,
         "url": url,
-        "render": "true",
         "geoCode": SCRAPE_DO_GEO_CODE,
     }
+    if render:
+        params["render"] = "true"
 
     response = _session.get(SCRAPE_DO_URL, params=params, timeout=timeout)
     response.raise_for_status()
@@ -128,6 +129,7 @@ def fetch_with_retry(
     url: str,
     max_retries: int = MAX_RETRIES,
     force_api: Optional[ScraperAPI] = None,
+    render: bool = True,
 ) -> Optional[str]:
     """
     Busca pagina com retry e fallback automatico entre APIs.
@@ -166,14 +168,14 @@ def fetch_with_retry(
                             set_active_api(ScraperAPI.SCRAPE_DO)
                         # Tenta Scrape.do como fallback
                         logger.info("🔄 Tentando Scrape.do como fallback...")
-                        html = _fetch_scrapedo(url, timeout)
+                        html = _fetch_scrapedo(url, timeout, render=render)
                 except Exception as e:
                     logger.warning(f"Bright Data erro: {type(e).__name__} - tentando Scrape.do")
                     _brightdata_failed_count += 1
-                    html = _fetch_scrapedo(url, timeout)
+                    html = _fetch_scrapedo(url, timeout, render=render)
             else:
                 # Scrape.do como API principal
-                html = _fetch_scrapedo(url, timeout)
+                html = _fetch_scrapedo(url, timeout, render=render)
 
             if html:
                 _last_request_time = time.time()
@@ -353,18 +355,66 @@ def scrape_days_for_game(
     return new_events, stats
 
 
-def parse_egamersworld_datetime(date_str: str, time_str: str) -> Optional[datetime]:
-    """Converte 'DD.MM.YY' + 'HH:MM' (fuso de exibicao do site) para datetime UTC."""
-    try:
-        day, month, year = date_str.split(".")
-        hour, minute = time_str.split(":")
-        naive = datetime(2000 + int(year), int(month), int(day), int(hour), int(minute))
-    except (ValueError, AttributeError):
-        return None
+_RSC_CHUNK_RE = re.compile(r'self\.__next_f\.push\(\[1,"((?:[^"\\]|\\.)*)"\]\)')
+_RSC_MATCH_RE = re.compile(r'"slug":"([^"]+)","start_date":"([^"]+)","status":"([^"]+)"')
 
-    # O site exibe horarios no fuso do visitante. Com geoCode=br, renderiza em
-    # UTC-2 (offset fixo, sem DST). Soma o offset para obter UTC.
-    return pytz.utc.localize(naive + timedelta(hours=EGAMERSWORLD_TZ_OFFSET_HOURS))
+
+def _json_string(raw: str) -> str:
+    """Decodifica uma string JSON ja extraida do payload."""
+    try:
+        return json.loads(f'"{raw}"')
+    except json.JSONDecodeError:
+        return raw
+
+
+def parse_egamersworld_matches(html: str) -> List[dict]:
+    """
+    Extrai partidas do payload RSC (Next.js) do HTML bruto do egamersworld.
+    O start_date vem em UTC, entao nao depende de render/hidratacao nem de fuso.
+    """
+    chunks = _RSC_CHUNK_RE.findall(html or "")
+    blob = "".join(_json_string(c) for c in chunks)
+    matches = []
+    seen = set()
+
+    for m in _RSC_MATCH_RE.finditer(blob):
+        slug, start_raw, status = m.groups()
+        key = (slug, start_raw)
+        if key in seen:
+            continue
+        seen.add(key)
+
+        away_pos = blob.rfind('"away_team":{', 0, m.start())
+        home_pos = blob.rfind('"home_team":{', 0, m.start())
+        away = re.search(
+            r'"away_team":\{[^{}]*?"name":"((?:[^"\\]|\\.)*)"',
+            blob[away_pos:m.start()],
+        ) if away_pos != -1 else None
+        home = re.search(
+            r'"home_team":\{[^{}]*?"name":"((?:[^"\\]|\\.)*)"',
+            blob[home_pos:m.start()],
+        ) if home_pos != -1 else None
+
+        # O torneio fica depois do status, no mesmo objeto da partida.
+        tail_end = blob.find('"slug":"', m.end())
+        tail = blob[m.end():tail_end if tail_end != -1 else m.end() + 2000]
+        tournament = re.search(
+            r'"tournament":\{"_id":"([^"]*)".*?"title":"((?:[^"\\]|\\.)*)"',
+            tail,
+            re.S,
+        )
+
+        matches.append({
+            "slug": slug,
+            "status": status,
+            "start_utc": parse_event_time(start_raw),
+            "home": _json_string(home.group(1)) if home else "",
+            "away": _json_string(away.group(1)) if away else "",
+            "tournament_id": tournament.group(1) if tournament else "",
+            "tournament": _json_string(tournament.group(2)) if tournament else "",
+        })
+
+    return matches
 
 
 def scrape_egamersworld(
@@ -383,24 +433,13 @@ def scrape_egamersworld(
     stats = ScrapStats()
     new_events = []
 
-    # Scrape.do (render=true) as vezes retorna a pagina antes do conteudo carregar.
-    # Re-tenta o fetch quando nenhuma partida e encontrada no HTML.
-    soup = None
-    matches_found = []
+    # Le o HTML bruto (sem render): o payload RSC do Next.js ja traz as partidas
+    # e o start_date em UTC. Se vier vazio, re-tenta antes de cair no tips.gg.
+    matches = []
     for attempt in range(EGAMERSWORLD_FETCH_ATTEMPTS):
-        html = fetch_with_retry(url, force_api=ScraperAPI.SCRAPE_DO)
-        if not html:
-            time.sleep(EGAMERSWORLD_RETRY_DELAY)
-            continue
-
-        try:
-            soup = BeautifulSoup(html, "lxml")
-        except Exception:
-            soup = BeautifulSoup(html, "html.parser")
-
-        # Seletores por prefixo de classe CSS (o hash apos '__' muda a cada build do site)
-        matches_found = soup.select('[class*="match_teams__"]')
-        if matches_found:
+        html = fetch_with_retry(url, force_api=ScraperAPI.SCRAPE_DO, render=False)
+        matches = parse_egamersworld_matches(html or "")
+        if matches:
             break
 
         logger.info(
@@ -408,36 +447,27 @@ def scrape_egamersworld(
         )
         time.sleep(EGAMERSWORLD_RETRY_DELAY)
 
-    if not matches_found:
-        raise RuntimeError("egamersworld: nenhuma partida encontrada (estrutura HTML alterada?)")
+    if not matches:
+        raise RuntimeError("egamersworld: nenhuma partida encontrada (payload RSC ausente?)")
 
     stats.days_scraped = 1
-    stats.scripts_total = len(matches_found)
+    stats.scripts_total = len(matches)
 
+    game_path = url.split("egamersworld.com/", 1)[1].split("/", 1)[0]
     now_utc = datetime.now(pytz.utc)
 
-    for a in matches_found:
+    for match in matches:
         try:
-            names = a.select('[class*="match_teamName__"]')
-            if len(names) < 2:
+            team1_raw = match["home"]
+            team2_raw = match["away"]
+            match_time_utc = match["start_utc"]
+
+            if not team1_raw or not team2_raw or not match_time_utc:
+                stats.skipped_invalid += 1
                 continue
 
-            team1_raw = names[0].get_text(strip=True)
-            team2_raw = names[1].get_text(strip=True)
-
-            if not team1_raw or not team2_raw or "TBD" in team1_raw or "TBD" in team2_raw:
+            if "TBD" in team1_raw or "TBD" in team2_raw:
                 stats.skipped_tbd += 1
-                continue
-
-            date_el = a.select_one('[class*="match_date__"]')
-            time_el = a.select_one('[class*="match_time__"]')
-            if date_el is None or time_el is None:
-                continue
-
-            match_time_utc = parse_egamersworld_datetime(
-                date_el.get_text(strip=True), time_el.get_text(strip=True)
-            )
-            if not match_time_utc:
                 continue
 
             if match_time_utc < now_utc:
@@ -448,17 +478,11 @@ def scrape_egamersworld(
                 stats.skipped_not_allowed += 1
                 continue
 
-            # Torneio fica no container pai (match_wrap), irmao do link de times
-            container = a.parent
-            tournament = ""
-            if container is not None:
-                event_el = container.select_one('[class*="match_event__"]')
-                if event_el is not None:
-                    tournament = event_el.get_text(strip=True)
-
-            match_url = a.get("href", "")
-            if match_url and not match_url.startswith("http"):
-                match_url = f"{EGAMERSWORLD_BASE_URL}{match_url}"
+            tournament = match["tournament"]
+            match_url = (
+                f"{EGAMERSWORLD_BASE_URL}/{game_path}/match/"
+                f"{match['tournament_id']}/{match['slug']}"
+            )
 
             event_summary = f"{cfg.prefix}{team1_raw} vs {team2_raw}"
 
