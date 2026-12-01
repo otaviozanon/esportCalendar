@@ -53,8 +53,9 @@ EVENT_DURATION_HOURS = 2
 ALARM_MINUTES_BEFORE = 15
 
 # Configuracoes de frequencia (dependem da API ativa)
-# egamersworld usa Scrape.do (1k req/mes): CS2 a cada 60min = 24x/dia.
-# 24 (CS2) + 6 (VAL/RL/LOL em 6h/18h) = 30 req/dia = ~900/mes, sobra ~125 p/ retries.
+# egamersworld usa Scrape.do (1k req/mes): CS2 no maximo 1x a cada 60min.
+# Teto teorico: 24 (CS2) + 6 (VAL/RL/LOL em 6h/18h) = 30 req/dia = ~900/mes.
+# Na pratica o cron do GitHub roda bem menos, entao sobra folga para retries.
 CS2_RUN_INTERVAL_MINUTES_BRIGHTDATA = 60
 VAL_RL_LOL_RUN_HOURS_BRIGHTDATA = [6, 18]
 

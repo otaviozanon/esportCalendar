@@ -3,10 +3,9 @@ name: Atualizar Calendário E-sports
 on:
   schedule:
     # ATENCAO: o cron do GitHub e fortemente atrasado em repos de pouco trafego
-    # (observado: 5-11h entre execucoes, nao 10min). Para tempo real, dispare
-    # workflow_dispatch por um cron externo (ex: cron-job.org) a cada 10min.
-    # O script controla a frequencia real via state.json:
-    # - CS2: a cada 60min no egamersworld (Scrape.do, ~900 req/mes no total)
+    # (observado: 5-11h entre execucoes, nao 10min). O script controla a
+    # frequencia minima real via state.json:
+    # - CS2: no maximo 1 scrape a cada 60min (Scrape.do, ~900 req/mes)
     # - VAL/LOL/RL: 6h e 18h
     - cron: "*/10 * * * *" # A cada 10 minutos
   workflow_dispatch:
