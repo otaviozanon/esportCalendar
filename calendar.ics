@@ -261,4 +261,19 @@ DESCRIPTION:Lembrete: [RL] FURIA Esports vs Wildcard
 TRIGGER:-PT15M
 END:VALARM
 END:VEVENT
+BEGIN:VEVENT
+SUMMARY:[CS2] paiN Gaming vs Turma do Pagode
+DTSTART:20261206T220000Z
+DTEND:20261207T000000Z
+DTSTAMP:20261205T045030Z
+UID:144015d859d9a8c43d7ee3730ff78ed9b9c034cf01f5284b6320b87b35c9ecc0
+DESCRIPTION:🏆 ESL Challenger League Season 52 South America Cup 4\n🌐
+  https://pt.egamersworld.com/counterstrike/match/Nkexojhb-Ne/pain-gaming-v
+ s-turma-do-pagode-14l3jyW60\nX-SETT-SOURCE:EGAMERSWORLD
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Lembrete: [CS2] paiN Gaming vs Turma do Pagode
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
 END:VCALENDAR
