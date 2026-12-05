@@ -1,24 +1,24 @@
 {
-  "timestamp": "2026-12-05T09:07:19.934864+00:00",
+  "timestamp": "2026-12-05T09:17:59.230857+00:00",
   "success": true,
   "stats": {
     "events_added": 0,
-    "events_scraped": 8,
-    "execution_time_seconds": 426.41
+    "events_scraped": 12,
+    "execution_time_seconds": 467.09
   },
   "games": {
     "VAL": {
       "added": 0,
-      "scraped": 0,
-      "filtered": 0,
+      "scraped": 12,
+      "filtered": 12,
       "skipped_tbd": 0,
       "skipped_past": 0,
       "skipped_invalid": 0
     },
     "RL": {
       "added": 0,
-      "scraped": 8,
-      "filtered": 7,
+      "scraped": 0,
+      "filtered": 0,
       "skipped_tbd": 0,
       "skipped_past": 0,
       "skipped_invalid": 0
