@@ -1,37 +1,12 @@
 {
-  "timestamp": "2026-12-06T21:50:33.815039+00:00",
+  "timestamp": "2026-12-06T22:00:23.410942+00:00",
   "success": true,
   "stats": {
     "events_added": 0,
-    "events_scraped": 25,
-    "execution_time_seconds": 14.44
+    "events_scraped": 0,
+    "execution_time_seconds": 0.04
   },
-  "games": {
-    "VAL": {
-      "added": 0,
-      "scraped": 9,
-      "filtered": 9,
-      "skipped_tbd": 0,
-      "skipped_past": 0,
-      "skipped_invalid": 0
-    },
-    "RL": {
-      "added": 0,
-      "scraped": 8,
-      "filtered": 7,
-      "skipped_tbd": 0,
-      "skipped_past": 0,
-      "skipped_invalid": 0
-    },
-    "LOL": {
-      "added": 0,
-      "scraped": 8,
-      "filtered": 8,
-      "skipped_tbd": 0,
-      "skipped_past": 0,
-      "skipped_invalid": 0
-    }
-  },
+  "games": {},
   "errors": [],
   "version": "1.0.0"
 }
