@@ -1,12 +1,21 @@
 {
-  "timestamp": "2026-12-06T15:40:13.801415+00:00",
+  "timestamp": "2026-12-06T15:50:21.300736+00:00",
   "success": true,
   "stats": {
-    "events_added": 0,
-    "events_scraped": 0,
-    "execution_time_seconds": 0.02
+    "events_added": 1,
+    "events_scraped": 33,
+    "execution_time_seconds": 5.54
   },
-  "games": {},
+  "games": {
+    "CS2": {
+      "added": 1,
+      "scraped": 33,
+      "filtered": 30,
+      "skipped_tbd": 0,
+      "skipped_past": 1,
+      "skipped_invalid": 0
+    }
+  },
   "errors": [],
   "version": "1.0.0"
 }
