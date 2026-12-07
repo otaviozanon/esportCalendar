@@ -1,10 +1,10 @@
 {
-  "timestamp": "2026-12-07T18:30:17.829826+00:00",
+  "timestamp": "2026-12-07T18:40:28.110371+00:00",
   "success": true,
   "stats": {
     "events_added": 0,
     "events_scraped": 0,
-    "execution_time_seconds": 0.01
+    "execution_time_seconds": 0.12
   },
   "games": {},
   "errors": [],
