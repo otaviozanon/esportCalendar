@@ -29,6 +29,18 @@ EGAMERSWORLD_BASE_URL = "https://pt.egamersworld.com"
 EGAMERSWORLD_FETCH_ATTEMPTS = 3
 EGAMERSWORLD_RETRY_DELAY = 3
 
+# Liquipedia (fonte primaria CS2, sem API paga)
+# api.php nao fica atras do challenge do Cloudflare (so as paginas HTML ficam).
+LIQUIPEDIA_CS2_API = "https://liquipedia.net/counterstrike/api.php"
+LIQUIPEDIA_CS2_PAGE = "Liquipedia:Matches"
+# Os termos da Liquipedia exigem User-Agent com contato real.
+LIQUIPEDIA_USER_AGENT = os.getenv(
+    "LIQUIPEDIA_USER_AGENT",
+    "EsportCalendar/1.0 (https://github.com/otaviozanon/esportCalendar)",
+)
+SOURCE_MARKER_LIQUIPEDIA = "X-SETT-SOURCE:LIQUIPEDIA"
+LIQUIPEDIA_URL_HINT = "liquipedia.net"
+
 # ==================== APIs DE SCRAPING ====================
 
 # Scrape.do (Fallback)

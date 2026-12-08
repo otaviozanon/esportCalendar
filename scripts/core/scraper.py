@@ -2,6 +2,7 @@
 Web scraping de partidas (egamersworld primario + tips.gg fallback) com fallback automatico entre APIs.
 egamersworld usa Scrape.do direto (Bright Data bloqueia por politica de gambling).
 tips.gg usa Bright Data (5k req/mes) com Scrape.do (1k req/mes) como fallback.
+CS2 usa a API publica da Liquipedia (sem API paga) antes de qualquer um dos dois.
 """
 
 import json
@@ -31,6 +32,10 @@ from config import (
     EGAMERSWORLD_RETRY_DELAY,
     BR_TZ_NAME,
     match_has_allowed_team,
+    LIQUIPEDIA_CS2_API,
+    LIQUIPEDIA_CS2_PAGE,
+    LIQUIPEDIA_USER_AGENT,
+    SOURCE_MARKER_LIQUIPEDIA,
 )
 
 
@@ -512,6 +517,175 @@ def scrape_egamersworld(
                 f"\U0001f3c6 {tournament}\n"
                 f"\U0001f310 {match_url}\n"
                 f"{SOURCE_MARKER_EGAMERSWORLD}"
+            )
+
+            cal_event = create_event(
+                summary=event_summary,
+                start_utc=match_time_utc,
+                description=event_description,
+                uid=event_uid,
+            )
+
+            new_events.append(cal_event)
+            existing_uids.add(event_uid)
+            stats.added += 1
+
+        except Exception:
+            continue
+
+    return new_events, stats
+
+
+# ==================== LIQUIPEDIA (CS2) ====================
+
+def fetch_liquipedia_page(
+    page: str = LIQUIPEDIA_CS2_PAGE,
+    timeout: int = 60,
+) -> str:
+    """
+    Busca o HTML renderizado de uma pagina de Liquipedia via api.php.
+    Chamada direta, sem proxy nem API paga: o endpoint da API nao tem challenge.
+    """
+    response = _session.get(
+        LIQUIPEDIA_CS2_API,
+        params={
+            "action": "parse",
+            "page": page,
+            "prop": "text",
+            "format": "json",
+            "formatversion": "2",
+        },
+        headers={"User-Agent": LIQUIPEDIA_USER_AGENT},
+        timeout=timeout,
+    )
+    response.raise_for_status()
+    data = response.json()
+
+    if "error" in data:
+        raise RuntimeError(f"Liquipedia API: {data['error'].get('info', 'erro desconhecido')}")
+
+    return data["parse"]["text"]
+
+
+def parse_liquipedia_matches(html: str) -> List[dict]:
+    """
+    Extrai partidas dos cards do ticker de Liquipedia:Matches.
+    O data-match-timestamp e unix absoluto, entao o fuso do runner nao importa.
+    """
+    try:
+        soup = BeautifulSoup(html or "", "lxml")
+    except Exception:
+        soup = BeautifulSoup(html or "", "html.parser")
+
+    matches = []
+    for card in soup.select(".match-ticker-card"):
+        try:
+            timestamp = int(card["data-match-timestamp"])
+        except (KeyError, TypeError, ValueError):
+            continue
+
+        names = []
+        for opponent in card.select(".match-ticker-card__opponent"):
+            node = opponent.select_one(".team-name") or opponent.select_one(".team-shortname")
+            names.append(node.get_text(strip=True) if node else "")
+
+        if len(names) < 2:
+            continue
+
+        tournament_node = card.select_one(".match-ticker-card-tournament-name")
+        link = card.select_one(".match-ticker-card-tournament-name a[href]")
+        href = link.get("href", "") if link else ""
+        if href and not href.startswith("http"):
+            href = f"https://liquipedia.net{href}"
+
+        matches.append({
+            "timestamp": timestamp,
+            "start_utc": datetime.fromtimestamp(timestamp, pytz.utc),
+            "team1": names[0],
+            "team2": names[1],
+            "tournament": tournament_node.get_text(strip=True) if tournament_node else "",
+            "url": href,
+        })
+
+    return matches
+
+
+def scrape_liquipedia(
+    game_key: str,
+    cfg: GameConfig,
+    existing_uids: Set[str],
+) -> Tuple[List, ScrapStats]:
+    """
+    Scrapeia CS2 na Liquipedia (fonte primaria). Levanta excecao se o fetch ou o
+    parse falharem, para que o chamador acione o fallback egamersworld/tips.gg.
+    """
+    stats = ScrapStats()
+    new_events = []
+
+    matches = parse_liquipedia_matches(fetch_liquipedia_page())
+    if not matches:
+        raise RuntimeError("Liquipedia: nenhuma partida encontrada (markup do ticker mudou?)")
+
+    stats.days_scraped = 1
+    stats.scripts_total = len(matches)
+
+    now_utc = datetime.now(pytz.utc)
+
+    for match in matches:
+        try:
+            team1_raw = match["team1"]
+            team2_raw = match["team2"]
+            match_time_utc = match["start_utc"]
+
+            if not team1_raw or not team2_raw:
+                stats.skipped_invalid += 1
+                continue
+
+            if "TBD" in team1_raw or "TBD" in team2_raw:
+                stats.skipped_tbd += 1
+                continue
+
+            if match_time_utc < now_utc:
+                stats.skipped_past += 1
+                continue
+
+            if not match_has_allowed_team(team1_raw, team2_raw, cfg):
+                stats.skipped_not_allowed += 1
+                continue
+
+            tournament = match["tournament"]
+            # Fragmento com o timestamp: sem ele todas as partidas do mesmo torneio
+            # compartilhariam a URL e dedupe_by_url manteria so uma.
+            match_url = f"{match['url']}#m{match['timestamp']}" if match["url"] else ""
+
+            event_summary = f"{cfg.prefix}{team1_raw} vs {team2_raw}"
+
+            event_uid = build_stable_uid(
+                game_key=game_key,
+                event_summary=event_summary,
+                match_time_utc=match_time_utc,
+                tournament_desc=tournament,
+                organizer_name="",
+                match_url=match_url,
+            )
+
+            if event_uid in existing_uids:
+                continue
+
+            match_time_br = match_time_utc.astimezone(BR_TZ)
+            stats.matches.append(
+                ScrapedMatch(
+                    teams=f"{team1_raw} x {team2_raw}",
+                    time=match_time_br.strftime("%H:%M"),
+                    date=match_time_br.strftime("%d/%m"),
+                    game=game_key,
+                )
+            )
+
+            event_description = (
+                f"\U0001f3c6 {tournament}\n"
+                f"\U0001f310 {match_url}\n"
+                f"{SOURCE_MARKER_LIQUIPEDIA}"
             )
 
             cal_event = create_event(

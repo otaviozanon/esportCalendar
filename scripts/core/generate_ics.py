@@ -2,7 +2,7 @@
 Esport Calendar Scraper - Raspa eventos de esports e gera calendario ICS.
 Suporta CS2, Valorant, Rocket League, League of Legends.
 
-Fonte primaria: egamersworld. Fallback: tips.gg.
+Fonte primaria CS2: Liquipedia (gratis). Demais jogos: egamersworld. Fallback: tips.gg.
 CS2 raspa sempre hoje e amanha (2 dias) em cada execucao.
 Ponto de entrada principal. Delega orquestracao para os modulos especializados.
 """
@@ -44,7 +44,13 @@ from calendar_manager import (
     dedupe_by_matchup,
     prune_older_than,
 )
-from scraper import scrape_days_for_game, scrape_egamersworld, get_active_api, ScraperAPI
+from scraper import (
+    scrape_days_for_game,
+    scrape_egamersworld,
+    scrape_liquipedia,
+    get_active_api,
+    ScraperAPI,
+)
 from healthcheck import save_healthcheck
 
 
@@ -223,6 +229,17 @@ def get_cs2_target_days(today: date) -> List[date]:
     return [today, today + timedelta(days=1)]
 
 
+def merge_stats(aggregated: ScrapStats, stats: ScrapStats) -> None:
+    """Soma os contadores de uma fonte no acumulado do jogo."""
+    aggregated.scripts_total += stats.scripts_total
+    aggregated.skipped_not_allowed += stats.skipped_not_allowed
+    aggregated.skipped_tbd += stats.skipped_tbd
+    aggregated.skipped_past += stats.skipped_past
+    aggregated.skipped_invalid += stats.skipped_invalid
+    aggregated.added += stats.added
+    aggregated.matches.extend(stats.matches)
+
+
 def main() -> bool:
     """Orquestrador principal. Carrega calendario, raspa partidas, gera eventos ICS e salva. Retorna True se sucesso."""
     logger = setup_logger("generate_ics")
@@ -333,10 +350,32 @@ def main() -> bool:
             aggregated_stats = ScrapStats()
             all_new_events = []
 
-            # Fonte primaria: egamersworld. Em caso de falha, fallback para tips.gg.
+            # CS2: fonte primaria Liquipedia (gratis, sem proxy).
+            used_liquipedia = False
+            if game_key == GameKey.CS2:
+                try:
+                    new_events, stats = scrape_liquipedia(game_key, cfg, existing_uids)
+                    used_liquipedia = True
+
+                    all_new_events.extend(new_events)
+                    merge_stats(aggregated_stats, stats)
+
+                    logger.info(
+                        f"FONTE Liquipedia | ENCONTRADOS ( {stats.scripts_total} ) "
+                        f"| NAO PERMITIDOS ( {stats.skipped_not_allowed} ) "
+                        f"| TBD ( {stats.skipped_tbd} ) "
+                        f"| ADICIONADOS ( {stats.added} )"
+                    )
+                except Exception as e:
+                    logger.warning(
+                        f"\u26a0\ufe0f  {game_key.value} | Liquipedia falhou "
+                        f"({type(e).__name__}: {e}) - usando fallback egamersworld"
+                    )
+
+            # Fonte primaria paga: egamersworld. Em caso de falha, fallback para tips.gg.
             used_egamersworld = False
             egw_url = EGAMERSWORLD_GAMES.get(game_key)
-            if egw_url:
+            if egw_url and not used_liquipedia:
                 try:
                     new_events, stats = scrape_egamersworld(
                         game_key, cfg, egw_url, existing_uids
@@ -344,13 +383,7 @@ def main() -> bool:
                     used_egamersworld = True
 
                     all_new_events.extend(new_events)
-                    aggregated_stats.scripts_total += stats.scripts_total
-                    aggregated_stats.skipped_not_allowed += stats.skipped_not_allowed
-                    aggregated_stats.skipped_tbd += stats.skipped_tbd
-                    aggregated_stats.skipped_past += stats.skipped_past
-                    aggregated_stats.skipped_invalid += stats.skipped_invalid
-                    aggregated_stats.added += stats.added
-                    aggregated_stats.matches.extend(stats.matches)
+                    merge_stats(aggregated_stats, stats)
 
                     logger.info(
                         f"FONTE egamersworld | ENCONTRADOS ( {stats.scripts_total} ) "
@@ -364,17 +397,12 @@ def main() -> bool:
                         f"({type(e).__name__}: {e}) - usando fallback tips.gg"
                     )
 
-            if not used_egamersworld:
+            if not used_liquipedia and not used_egamersworld:
                 for target_day in target_days:
                     new_events, stats = scrape_days_for_game(game_key, cfg, [target_day], existing_uids)
 
                     all_new_events.extend(new_events)
-                    aggregated_stats.scripts_total += stats.scripts_total
-                    aggregated_stats.skipped_not_allowed += stats.skipped_not_allowed
-                    aggregated_stats.skipped_tbd += stats.skipped_tbd
-                    aggregated_stats.skipped_past += stats.skipped_past
-                    aggregated_stats.added += stats.added
-                    aggregated_stats.matches.extend(stats.matches)
+                    merge_stats(aggregated_stats, stats)
 
                     prefix = "   " if len(target_days) > 1 else ""
                     logger.info(

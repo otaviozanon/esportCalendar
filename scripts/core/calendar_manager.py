@@ -18,6 +18,8 @@ from config import (
     TIPS_URL_HINT,
     SOURCE_MARKER_EGAMERSWORLD,
     EGAMERSWORLD_URL_HINT,
+    SOURCE_MARKER_LIQUIPEDIA,
+    LIQUIPEDIA_URL_HINT,
     DELETE_OLDER_THAN_DAYS,
     EVENT_DURATION_HOURS,
     ALARM_MINUTES_BEFORE,
@@ -90,6 +92,8 @@ def is_ours(component) -> bool:
         or TIPS_URL_HINT in desc
         or SOURCE_MARKER_EGAMERSWORLD in desc
         or EGAMERSWORLD_URL_HINT in desc
+        or SOURCE_MARKER_LIQUIPEDIA in desc
+        or LIQUIPEDIA_URL_HINT in desc
     )
 
 

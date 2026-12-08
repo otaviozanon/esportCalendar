@@ -13,19 +13,19 @@ Automatic esports calendar generator in iCalendar format (.ics). Tracks matches 
 
 ## 📖 About
 
-`esportCalendar` is a Python script that automates the creation of iCalendar (.ics) files for esports events. It solves the challenge of manually tracking tournaments and esports matches across different platforms, simplifying the process by scraping data from [egamersworld](https://egamersworld.com) (primary) with [tips.gg](https://tips.gg) as fallback, and generating a calendar file compatible with Google Calendar, Outlook, and Apple Calendar.
+`esportCalendar` is a Python script that automates the creation of iCalendar (.ics) files for esports events. It solves the challenge of manually tracking tournaments and esports matches across different platforms, simplifying the process by scraping data from the [Liquipedia](https://liquipedia.net) API (CS2) and [egamersworld](https://egamersworld.com) (primary, other games) with [tips.gg](https://tips.gg) as fallback, and generating a calendar file compatible with Google Calendar, Outlook, and Apple Calendar.
 
 **Target audience:** Esports enthusiasts, professional players, teams, and organizations who want to track events without manual entry.
 
 ## ✨ Features
 
 - 🎯 **Automatic Generation**: Creates iCalendar (.ics) files from esports event data
-- 🌐 **Web Scraping**: Extracts event information from [egamersworld](https://egamersworld.com) (primary) with automatic fallback to [tips.gg](https://tips.gg), using Scrape.do or Bright Data
+- 🌐 **Web Scraping**: CS2 via [Liquipedia](https://liquipedia.net) API (free, no proxy); other games from [egamersworld](https://egamersworld.com) (primary) with automatic fallback to [tips.gg](https://tips.gg), using Scrape.do or Bright Data
 - 📅 **iCalendar Format**: Generates calendars in standard format, compatible with any calendar application
 - 🎮 **Multiple Esports**: Supports CS2, Valorant, League of Legends, and Rocket League
 - 🇧🇷 **Brazilian Teams**: Tracks specific Brazilian teams in each game
-- ⚡ **Source Fallback**: Primary: egamersworld → Fallback: tips.gg (auto-switches on scrape failure)
-- 🔄 **Dual-API**: egamersworld via Scrape.do; tips.gg via Bright Data (with Scrape.do fallback)
+- ⚡ **Source Fallback**: CS2: Liquipedia → egamersworld → tips.gg. Other games: egamersworld → tips.gg (auto-switches on scrape failure)
+- 🔄 **Dual-API**: egamersworld via Scrape.do; tips.gg via Bright Data (with Scrape.do fallback). CS2 uses no paid quota
 - 🔄 **Smart Scheduling**: CS2 every 60min, others 2x/day (auto-adjusts on API fallback)
 - 🪶 **Lightweight**: No heavy dependencies (no Selenium/ChromeDriver)
 - 🔔 **Reminders**: Adds alerts 15 minutes before each event
@@ -90,7 +90,7 @@ BRIGHT_DATA_API_KEY  # Bright Data API key (primary, optional)
 SCRAPE_DO_API_KEY    # Scrape.do API key (fallback, optional)
 ```
 
-At least one API key is required. If both are provided, Bright Data is used first with automatic fallback to Scrape.do on errors.
+At least one API key is required for Valorant/LoL/Rocket League. CS2 uses the free Liquipedia API and needs no key.
 
 ### Reliable Scheduling
 
@@ -179,7 +179,8 @@ This project is under the GPL-3.0 License. See the LICENSE file for details.
 
 ## 🙏 Acknowledgments
 
-- [egamersworld](https://egamersworld.com) - Esports data source (primary)
+- [Liquipedia](https://liquipedia.net) - CS2 match data source (free API)
+- [egamersworld](https://egamersworld.com) - Esports data source (primary, other games)
 - [tips.gg](https://tips.gg) - Esports data source (fallback)
 - [Bright Data](https://brightdata.com) - Primary web scraping API (5k free/month)
 - [Scrape.do](https://scrape.do) - Fallback web scraping API (1k free/month)
