@@ -1,0 +1,24 @@
+name: Liquipedia direct probe
+
+on:
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Instalar deps do projeto
+        run: pip install -r scripts/requirements.txt
+      - name: Egress IP
+        run: curl -s https://api.ipify.org; echo
+      - name: api.php direto (sem proxy/API paga)
+        run: |
+          curl -s -o /dev/null -w "curl_status=%{http_code} bytes=%{size_download} time=%{time_total}s\n" \
+            -H "User-Agent: EsportCalendar/1.0 (test@example.com)" \
+            "https://liquipedia.net/counterstrike/api.php?action=parse&page=Liquipedia%3AMatches&prop=text&format=json&formatversion=2"
+      - name: requests + parser (mesmo codigo do teste)
+        run: python scripts/tests/liquipedia_probe.py
