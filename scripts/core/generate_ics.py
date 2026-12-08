@@ -51,7 +51,6 @@ from scraper import (
     get_active_api,
     ScraperAPI,
 )
-from healthcheck import save_healthcheck
 
 
 BR_TZ = pytz.timezone(BR_TZ_NAME)
@@ -236,8 +235,6 @@ def main() -> bool:
     """Orquestrador principal. Carrega calendario, raspa partidas, gera eventos ICS e salva. Retorna True se sucesso."""
     logger = setup_logger("generate_ics")
     start_time = time.time()
-    errors = []
-    games_stats = {}
 
     logger.info("=" * 60)
     logger.info("\U0001f680 INICIANDO GERACAO DE CALENDARIO")
@@ -408,16 +405,6 @@ def main() -> bool:
 
             total_added += aggregated_stats.added
 
-            # Coleta stats por jogo para healthcheck
-            games_stats[game_key.value] = {
-                "added": aggregated_stats.added,
-                "scraped": aggregated_stats.scripts_total,
-                "filtered": aggregated_stats.skipped_not_allowed,
-                "skipped_tbd": aggregated_stats.skipped_tbd,
-                "skipped_past": aggregated_stats.skipped_past,
-                "skipped_invalid": aggregated_stats.skipped_invalid
-            }
-
             if aggregated_stats.matches:
                 matches_str = " | ".join(
                     [f"[{m.game}] {m.date} {m.teams} - {m.time}" for m in aggregated_stats.matches]
@@ -448,20 +435,9 @@ def main() -> bool:
 
     except Exception as e:
         error_msg = f"{type(e).__name__}: {e}"
-        errors.append(error_msg)
         logger.error(f"\u274c ERRO GERAL: {error_msg}")
         import traceback
         logger.error(f"Stack trace:\n{traceback.format_exc()}")
-
-        # Salva healthcheck mesmo com erro
-        execution_time = time.time() - start_time
-        save_healthcheck(
-            success=False,
-            total_added=total_added,
-            errors=errors,
-            execution_time_seconds=execution_time,
-            games_processed=games_stats
-        )
         return False
 
     logger.info(f"\U0001f4be Salvando {CALENDAR_FILENAME}...")
@@ -473,19 +449,7 @@ def main() -> bool:
 
     logger.info(f"\u2705 Concluido | Total adicionados: {total_added}")
 
-    # Salva healthcheck com sucesso
     execution_time = time.time() - start_time
-    total_scraped = sum(g.get("scraped", 0) for g in games_stats.values())
-
-    save_healthcheck(
-        success=True,
-        total_added=total_added,
-        total_scraped=total_scraped,
-        errors=errors,
-        execution_time_seconds=execution_time,
-        games_processed=games_stats
-    )
-
     logger.info(f"\u23f1\ufe0f  Tempo de execucao: {execution_time:.2f}s")
     logger.info("=" * 60)
     return True

@@ -111,7 +111,6 @@ class ScrapedMatch:
 
 @dataclass
 class ScrapStats:
-    days_scraped: int = 0
     scripts_total: int = 0
     added: int = 0
     skipped_tbd: int = 0

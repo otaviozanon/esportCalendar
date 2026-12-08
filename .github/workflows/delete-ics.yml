@@ -1,0 +1,52 @@
+name: Deletar Eventos
+
+on:
+  workflow_dispatch:
+    inputs:
+      game:
+        description: "Jogo cujos eventos serao removidos do calendario"
+        required: true
+        type: choice
+        options:
+          - cs2
+          - valorant
+          - lol
+          - rl
+
+permissions:
+  contents: write
+
+jobs:
+  deletar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Instalar dependencias
+        run: pip install -r scripts/requirements.txt
+
+      - name: Remover eventos
+        env:
+          GAME: ${{ inputs.game }}
+        run: python scripts/deletes/delete_events.py "$GAME"
+
+      - name: Commit e Push
+        env:
+          GAME: ${{ inputs.game }}
+        run: |
+          git config --global user.name "github-actions"
+          git config --global user.email "actions@github.com"
+          git add calendar.ics
+          if git diff --cached --quiet; then
+            echo "Nenhuma mudanca detectada"
+          else
+            git commit -m "Deletar eventos ${GAME} - $(date -u +"%Y-%m-%dT%H:%M:%SZ")"
+            git push
+            echo "Mudancas commitadas"
+          fi

@@ -259,7 +259,6 @@ def scrape_days_for_game(
             )
             continue
 
-        stats.days_scraped += 1
         stats.scripts_total += len(scripts)
 
         now_utc = datetime.now(pytz.utc)
@@ -455,7 +454,6 @@ def scrape_egamersworld(
     if not matches:
         raise RuntimeError("egamersworld: nenhuma partida encontrada (payload RSC ausente?)")
 
-    stats.days_scraped = 1
     stats.scripts_total = len(matches)
 
     game_path = url.split("egamersworld.com/", 1)[1].split("/", 1)[0]
@@ -626,7 +624,6 @@ def scrape_liquipedia(
     if not matches:
         raise RuntimeError("Liquipedia: nenhuma partida encontrada (markup do ticker mudou?)")
 
-    stats.days_scraped = 1
     stats.scripts_total = len(matches)
 
     now_utc = datetime.now(pytz.utc)
