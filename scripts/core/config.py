@@ -2,6 +2,7 @@
 Configuracoes centrais, modelos de dados e logica de filtragem de times.
 """
 
+import json
 import os
 from dataclasses import dataclass, field
 from datetime import datetime, date
@@ -125,59 +126,44 @@ class ScrapStats:
 
 
 # ==================== TIMES ====================
+# Fonte unica: scripts/data/teams.json. Edite la, nao aqui.
+# "cs2"/"valorant"/"rocket"/"lol" sao os times seguidos; "cs2_exclusions" remove
+# variantes (academy/feminino) que casariam com o nome do time principal.
 
-CS2_TEAMS = {
-    "FURIA",
-    "paiN Gaming",
-    "MIBR",
-    "Imperial",
-    "Fluxo",
-    "RED Canids",
-    "Legacy",
-    "ODDIK",
-    "Imperial Esports",
-    "Gaimin Gladiators",
-}
+TEAMS_FILE = os.path.normpath(
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "teams.json")
+)
+_REQUIRED_TEAM_KEYS = ("cs2", "valorant", "rocket", "lol")
 
-CS2_EXCLUSIONS = {
-    "Imperial.A",
-    "Imperial Fe",
-    "MIBR.A",
-    "paiN.A",
-    "ODDIK.A",
-    "Imperial Academy",
-    "Imperial.Acd",
-    "Imperial Female",
-    "Furia Academy",
-    "Furia.A",
-    "Pain Academy",
-    "Mibr Academy",
-    "Legacy Academy",
-    "ODDIK Academy",
-    "RED Canids Academy",
-    "Fluxo Academy",
-}
 
-VALORANT_TEAMS = {
-    "LOUD",
-    "FURIA Esports",
-    "MIBR LOS",
-    "Team Liquid Brazil",
-}
+def _load_teams() -> Dict[str, Set[str]]:
+    """Le teams.json. Levanta RuntimeError se o arquivo estiver ausente ou malformado."""
+    try:
+        with open(TEAMS_FILE, encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, json.JSONDecodeError) as e:
+        raise RuntimeError(f"Falha ao ler {TEAMS_FILE}: {e}")
 
-ROCKET_LEAGUE_TEAMS = {
-    "FURIA Esports",
-    "MIBR",
-    "Team Secret",
-}
+    missing = [key for key in _REQUIRED_TEAM_KEYS if key not in data]
+    if missing:
+        raise RuntimeError(f"{TEAMS_FILE}: chaves ausentes {missing}")
 
-LOL_TEAMS = {
-    "paiN Gaming",
-    "LOUD",
-    "Vivo Keyd Stars",
-    "RED Canids",
-    "FURIA"
-}
+    for key, teams in data.items():
+        if not isinstance(teams, list) or not all(
+            isinstance(team, str) and team.strip() for team in teams
+        ):
+            raise RuntimeError(f"{TEAMS_FILE}: '{key}' deve ser lista de nomes nao vazios")
+
+    return {key: set(teams) for key, teams in data.items()}
+
+
+_TEAMS_CONFIG = _load_teams()
+
+CS2_TEAMS = _TEAMS_CONFIG["cs2"]
+CS2_EXCLUSIONS = _TEAMS_CONFIG.get("cs2_exclusions", set())
+VALORANT_TEAMS = _TEAMS_CONFIG["valorant"]
+ROCKET_LEAGUE_TEAMS = _TEAMS_CONFIG["rocket"]
+LOL_TEAMS = _TEAMS_CONFIG["lol"]
 
 
 # ==================== FILTROS ====================

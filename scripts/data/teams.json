@@ -11,6 +11,24 @@
     "RED Canids",
     "paiN Gaming"
   ],
+  "cs2_exclusions": [
+    "Fluxo Academy",
+    "Furia Academy",
+    "Furia.A",
+    "Imperial Academy",
+    "Imperial Female",
+    "Imperial.A",
+    "Imperial.Acd",
+    "Imperial Fe",
+    "Legacy Academy",
+    "MIBR.A",
+    "Mibr Academy",
+    "ODDIK Academy",
+    "ODDIK.A",
+    "Pain Academy",
+    "RED Canids Academy",
+    "paiN.A"
+  ],
   "valorant": [
     "FURIA Esports",
     "LOUD",

@@ -98,16 +98,22 @@ The GitHub `schedule` trigger is best-effort and can be delayed for hours on low
 
 ### Customizing Teams
 
-Edit `scripts/core/config.py` to modify `GAMES_CONFIG`:
+Single source: [`scripts/data/teams.json`](scripts/data/teams.json). Edit only this file — the scraper reads it at startup and the frontend fetches the same file.
 
-```python
-GAMES_CONFIG = {
-    "CS2": GameConfig(
-        teams={"FURIA", "paiN Gaming", ...},
-        # ...
-    ),
+```json
+{
+  "cs2": ["FURIA", "paiN Gaming"],
+  "cs2_exclusions": ["Furia Academy", "paiN.A"],
+  "valorant": ["LOUD"],
+  "rocket": ["MIBR"],
+  "lol": ["FURIA"]
 }
 ```
+
+- `cs2`, `valorant`, `rocket`, `lol`: teams you follow.
+- `cs2_exclusions`: variants (academy/female) to ignore — a broad name like `Imperial` would otherwise also match `Imperial Academy`.
+
+Team names must match the source spelling exactly. Commit it; the next run picks it up.
 
 ## 🌐 Frontend
 
@@ -162,7 +168,7 @@ State tracked in `scripts/data/state.json` - automatic API fallback on errors/li
 A: Cloud APIs are faster, more reliable, and don't require heavy ChromeDriver. Bright Data offers 5k free requests/month.
 
 **Q: How do I add new esports?**
-A: Add an entry to the `GAMES_CONFIG` (tips.gg `base_path`) and `EGAMERSWORLD_GAMES` dictionaries with the desired teams.
+A: Add the teams to `scripts/data/teams.json` and add an entry to the `GAMES_CONFIG` (`base_path`) and `EGAMERSWORLD_GAMES` dictionaries for the new game.
 
 **Q: Can I use this offline?**
 A: No, the script needs internet access to reach egamersworld/tips.gg via the scraping APIs.
