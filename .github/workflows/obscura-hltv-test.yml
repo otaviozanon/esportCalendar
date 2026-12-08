@@ -1,0 +1,39 @@
+name: Obscura HLTV test
+
+on:
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download obscura (linux, stealth, no-render)
+        run: |
+          curl -L -o obscura.tar.gz https://github.com/h4ckf0r0day/obscura/releases/download/v0.2.8/obscura-x86_64-linux-no-render-stealth.tar.gz
+          tar xzf obscura.tar.gz
+          chmod +x obscura obscura-worker
+          ./obscura --version
+
+      - name: Runner egress IP
+        run: curl -s https://api.ipify.org; echo
+
+      - name: Plain curl (baseline)
+        run: |
+          curl -s -o /dev/null -w "curl_status=%{http_code}\n" \
+            -H "User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36" \
+            https://www.hltv.org/matches
+
+      - name: Obscura sem stealth
+        run: |
+          ./obscura fetch https://www.hltv.org/matches --timeout 60 --wait 15 --wait-until networkidle0 --quiet \
+            --eval "JSON.stringify({title:document.title,url:location.href,matches:document.querySelectorAll('.upcomingMatch').length,first:[...document.querySelectorAll('.upcomingMatch')].slice(0,2).map(m=>({event:m.querySelector('.matchEventName')?.textContent.trim(),teams:[...m.querySelectorAll('.matchTeamName')].map(t=>t.textContent.trim()),link:m.querySelector('a.match')?.getAttribute('href')}))})" \
+            || true
+
+      - name: Obscura com stealth
+        run: |
+          ./obscura --stealth fetch https://www.hltv.org/matches --timeout 60 --wait 15 --wait-until networkidle0 --quiet \
+            --eval "JSON.stringify({title:document.title,url:location.href,matches:document.querySelectorAll('.upcomingMatch').length,first:[...document.querySelectorAll('.upcomingMatch')].slice(0,2).map(m=>({event:m.querySelector('.matchEventName')?.textContent.trim(),teams:[...m.querySelectorAll('.matchTeamName')].map(t=>t.textContent.trim()),link:m.querySelector('a.match')?.getAttribute('href')}))})" \
+            || true
+
+      - name: Controle (site sem challenge)
+        run: ./obscura --stealth fetch https://example.com --quiet --eval "document.title" || true
