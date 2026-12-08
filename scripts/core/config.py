@@ -5,16 +5,14 @@ Configuracoes centrais, modelos de dados e logica de filtragem de times.
 import json
 import os
 from dataclasses import dataclass, field
-from datetime import datetime, date
 from enum import Enum
-from typing import Optional, Dict, Set, List, Tuple
+from typing import Dict, Set, List
 
 
 # ==================== CONSTANTES ====================
 
 CALENDAR_FILENAME = "calendar.ics"
 STATE_FILE = "scripts/data/state.json"
-LOG_LEVEL = "INFO"
 
 BR_TZ_NAME = "America/Sao_Paulo"
 DELETE_OLDER_THAN_DAYS = 7
@@ -90,9 +88,7 @@ class GameKey(str, Enum):
 class GameConfig:
     prefix: str
     base_path: str
-    days_to_scrape: int
     once_per_day: bool
-    run_at_hour: int
     teams: Set[str]
     exclusions: Set[str]
 

@@ -60,36 +60,28 @@ GAMES_CONFIG = {
     GameKey.CS2: GameConfig(
         prefix="[CS2] ",
         base_path="https://tips.gg/csgo/matches/",
-        days_to_scrape=2,
         once_per_day=False,
-        run_at_hour=0,
         teams=CS2_TEAMS,
         exclusions=CS2_EXCLUSIONS,
     ),
     GameKey.VAL: GameConfig(
         prefix="[V] ",
         base_path="https://tips.gg/valorant/matches/",
-        days_to_scrape=1,
         once_per_day=True,
-        run_at_hour=6,
         teams=VALORANT_TEAMS,
         exclusions=set(),
     ),
     GameKey.RL: GameConfig(
         prefix="[RL] ",
         base_path="https://tips.gg/rl/matches/",
-        days_to_scrape=1,
         once_per_day=True,
-        run_at_hour=6,
         teams=ROCKET_LEAGUE_TEAMS,
         exclusions=set(),
     ),
     GameKey.LOL: GameConfig(
         prefix="[LOL] ",
         base_path="https://tips.gg/lol/matches/",
-        days_to_scrape=1,
         once_per_day=True,
-        run_at_hour=6,
         teams=LOL_TEAMS,
         exclusions=set(),
     ),
@@ -158,7 +150,7 @@ def get_run_config():
         }
 
 
-def should_run_game(game_key: GameKey, once_per_day: bool, run_at_hour: int) -> bool:
+def should_run_game(game_key: GameKey) -> bool:
     """Verifica se jogo deve rodar agora baseado na API ativa."""
     now = datetime.now(BR_TZ)
     config = get_run_config()
@@ -282,7 +274,7 @@ def main() -> bool:
 
     try:
         for game_key, cfg in GAMES_CONFIG.items():
-            if not should_run_game(game_key, cfg.once_per_day, cfg.run_at_hour):
+            if not should_run_game(game_key):
                 config = get_run_config()
 
                 # CS2: mostra proximo horario baseado na API

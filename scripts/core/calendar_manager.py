@@ -6,7 +6,7 @@ import hashlib
 import os
 import re
 from datetime import datetime, date, timedelta
-from typing import Set, List
+from typing import Set
 
 import pytz
 from icalendar import Calendar, Event, Alarm
@@ -20,7 +20,6 @@ from config import (
     EGAMERSWORLD_URL_HINT,
     SOURCE_MARKER_LIQUIPEDIA,
     LIQUIPEDIA_URL_HINT,
-    DELETE_OLDER_THAN_DAYS,
     EVENT_DURATION_HOURS,
     ALARM_MINUTES_BEFORE,
 )
@@ -365,33 +364,3 @@ class CalendarManager:
             return True
         except Exception:
             return False
-
-
-def cleanup_cs2_events() -> bool:
-    """Remove todos eventos com prefixo [CS2] do calendario. Retorna True se sucesso."""
-    from logger import setup_logger
-    logger = setup_logger("delete_cs2")
-    logger.info("=" * 60)
-    logger.info("\U0001f680 INICIANDO LIMPEZA DE EVENTOS CS2")
-    logger.info("=" * 60)
-
-    cm = CalendarManager()
-    prefix = "[CS2]"
-    logger.info(f"\U0001f50d Procurando eventos com prefixo '{prefix}'...")
-
-    removed = cm.remove_events_by_prefix(prefix)
-
-    if removed > 0:
-        logger.info(f"\U0001f5d1\ufe0f  REMOVIDOS: {removed} eventos")
-        if cm.save():
-            logger.info("\U0001f4be Calendario atualizado com sucesso.")
-        else:
-            logger.error("\u274c Falha ao salvar o calendario.")
-            return False
-    else:
-        logger.info(f"\u2139\ufe0f  Nenhum evento '{prefix}' encontrado.")
-
-    logger.info("=" * 60)
-    logger.info("\u2705 CONCLUIDO")
-    logger.info("=" * 60)
-    return True

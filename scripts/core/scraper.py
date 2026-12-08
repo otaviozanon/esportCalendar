@@ -43,7 +43,7 @@ class ScraperAPI(str, Enum):
     """APIs de scraping disponiveis."""
     BRIGHT_DATA = "brightdata"
     SCRAPE_DO = "scrapedo"
-from config import GameConfig, ScrapStats, ScrapedMatch, GameKey
+from config import GameConfig, ScrapStats, ScrapedMatch
 from calendar_manager import build_stable_uid, create_event
 from logger import setup_logger
 
@@ -141,7 +141,7 @@ def fetch_with_retry(
     Tenta Bright Data primeiro, faz fallback para Scrape.do se falhar.
     force_api: ignora a API ativa e usa a informada (egamersworld so funciona via Scrape.do).
     """
-    global _last_request_time, _active_api, _brightdata_failed_count
+    global _last_request_time, _brightdata_failed_count
 
     for attempt in range(max_retries):
         try:
