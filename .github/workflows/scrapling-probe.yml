@@ -1,0 +1,45 @@
+name: Scrapling Probe
+
+# Teste manual: verifica se o Scrapling busca egamersworld/tips.gg a partir do
+# runner sem API paga. Nao altera calendar.ics nem state.json.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Modo do probe"
+        type: choice
+        options:
+          - all
+          - fetcher
+          - stealth
+        default: all
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout código
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Instalar dependências Python
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r scripts/requirements.txt
+          pip install "scrapling[fetchers]"
+
+      - name: Instalar navegador
+        if: inputs.mode != 'fetcher'
+        run: python -m patchright install --with-deps chromium
+
+      - name: Executar probe
+        run: python scripts/probes/scrapling_probe.py --mode ${{ inputs.mode }}
