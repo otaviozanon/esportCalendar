@@ -39,6 +39,9 @@ LIQUIPEDIA_USER_AGENT = os.getenv(
 )
 SOURCE_MARKER_LIQUIPEDIA = "X-SETT-SOURCE:LIQUIPEDIA"
 LIQUIPEDIA_URL_HINT = "liquipedia.net"
+# Retry em 429 (rate limit do endpoint da Liquipedia, comum em IP compartilhado do CI).
+LIQUIPEDIA_FETCH_ATTEMPTS = 3
+LIQUIPEDIA_RETRY_DELAY = 5
 
 # ==================== APIs DE SCRAPING ====================
 

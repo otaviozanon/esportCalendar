@@ -36,6 +36,8 @@ from config import (
     LIQUIPEDIA_CS2_PAGE,
     LIQUIPEDIA_USER_AGENT,
     SOURCE_MARKER_LIQUIPEDIA,
+    LIQUIPEDIA_FETCH_ATTEMPTS,
+    LIQUIPEDIA_RETRY_DELAY,
 )
 
 
@@ -543,26 +545,39 @@ def fetch_liquipedia_page(
     """
     Busca o HTML renderizado de uma pagina de Liquipedia via api.php.
     Chamada direta, sem proxy nem API paga: o endpoint da API nao tem challenge.
+    Retry em 429 (IP compartilhado do CI costuma apanhar do rate limit).
     """
-    response = _session.get(
-        LIQUIPEDIA_CS2_API,
-        params={
-            "action": "parse",
-            "page": page,
-            "prop": "text",
-            "format": "json",
-            "formatversion": "2",
-        },
-        headers={"User-Agent": LIQUIPEDIA_USER_AGENT},
-        timeout=timeout,
-    )
-    response.raise_for_status()
-    data = response.json()
+    for attempt in range(LIQUIPEDIA_FETCH_ATTEMPTS):
+        response = _session.get(
+            LIQUIPEDIA_CS2_API,
+            params={
+                "action": "parse",
+                "page": page,
+                "prop": "text",
+                "format": "json",
+                "formatversion": "2",
+            },
+            headers={"User-Agent": LIQUIPEDIA_USER_AGENT},
+            timeout=timeout,
+        )
+        if response.status_code == 429 and attempt < LIQUIPEDIA_FETCH_ATTEMPTS - 1:
+            delay = int(response.headers.get("Retry-After", LIQUIPEDIA_RETRY_DELAY))
+            logger.warning(
+                f"Liquipedia 429 (tentativa {attempt + 1}/{LIQUIPEDIA_FETCH_ATTEMPTS}) "
+                f"- aguardando {delay}s"
+            )
+            time.sleep(delay)
+            continue
 
-    if "error" in data:
-        raise RuntimeError(f"Liquipedia API: {data['error'].get('info', 'erro desconhecido')}")
+        response.raise_for_status()
+        data = response.json()
 
-    return data["parse"]["text"]
+        if "error" in data:
+            raise RuntimeError(f"Liquipedia API: {data['error'].get('info', 'erro desconhecido')}")
+
+        return data["parse"]["text"]
+
+    raise RuntimeError("Liquipedia API: tentativas esgotadas")
 
 
 def parse_liquipedia_matches(html: str) -> List[dict]:

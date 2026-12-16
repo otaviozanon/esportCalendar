@@ -30,6 +30,7 @@ from config import (
     VAL_RL_LOL_RUN_HOURS_BRIGHTDATA,
     CS2_RUN_HOURS_SCRAPEDO,
     VAL_RL_LOL_RUN_HOURS_SCRAPEDO,
+    SOURCE_MARKER_LIQUIPEDIA,
     GameConfig,
     GameKey,
     ScrapStats,
@@ -43,6 +44,7 @@ from calendar_manager import (
     dedupe_by_url,
     dedupe_by_matchup,
     prune_older_than,
+    remove_events_by_prefix_except_source,
 )
 from scraper import (
     scrape_days_for_game,
@@ -345,6 +347,16 @@ def main() -> bool:
                 try:
                     new_events, stats = scrape_liquipedia(game_key, cfg, existing_uids)
                     used_liquipedia = True
+
+                    # Liquipedia e a fonte primaria: eventos de fallback com nomes/ordem
+                    # diferentes escapam do dedup por confronto e ficariam duplicados.
+                    removed_fallback = remove_events_by_prefix_except_source(
+                        cal, cfg.prefix, SOURCE_MARKER_LIQUIPEDIA
+                    )
+                    if removed_fallback > 0:
+                        logger.info(
+                            f"\U0001f5d1\ufe0f  Removidos {removed_fallback} eventos CS2 de fonte fallback"
+                        )
 
                     all_new_events.extend(new_events)
                     merge_stats(aggregated_stats, stats)

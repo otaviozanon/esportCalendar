@@ -302,6 +302,25 @@ def remove_events_by_prefix(cal: Calendar, prefix: str) -> int:
     return removed
 
 
+def remove_events_by_prefix_except_source(cal: Calendar, prefix: str, source_marker: str) -> int:
+    """Remove eventos do prefixo gerados por outra fonte (fallback antigo). Retorna qtd removida."""
+    unique_components = []
+    removed = 0
+
+    for comp in cal.subcomponents[:]:
+        if (
+            comp.name == 'VEVENT'
+            and str(comp.get("summary", "")).startswith(prefix)
+            and source_marker not in str(comp.get("description", ""))
+        ):
+            removed += 1
+            continue
+        unique_components.append(comp)
+
+    cal.subcomponents = unique_components
+    return removed
+
+
 def normalize_event_datetime_utc(dt: datetime) -> datetime:
     """Converte datetime para UTC, remove segundos e microssegundos para comparacao estavel."""
     if dt.tzinfo is None:

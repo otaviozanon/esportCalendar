@@ -3,10 +3,12 @@
 import os
 import sys
 import unittest
+from unittest.mock import MagicMock, patch
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "core"))
 
-from scraper import parse_liquipedia_matches
+import scraper
+from scraper import fetch_liquipedia_page, parse_liquipedia_matches
 
 TS = 1796990400  # 2026-12-11T12:00:00Z
 
@@ -61,6 +63,31 @@ class ParseLiquipediaMatchesTest(unittest.TestCase):
 
     def test_empty_html(self):
         self.assertEqual(parse_liquipedia_matches(""), [])
+
+
+class FetchLiquipediaRetryTest(unittest.TestCase):
+    def test_retries_on_429_and_returns_html(self):
+        rate_limited = MagicMock(status_code=429, headers={"Retry-After": "0"})
+        ok = MagicMock(status_code=200, headers={})
+        ok.json.return_value = {"parse": {"text": "<html>ok</html>"}}
+
+        with patch.object(scraper._session, "get", side_effect=[rate_limited, ok]) as get, \
+                patch.object(scraper.time, "sleep"):
+            html = fetch_liquipedia_page()
+
+        self.assertEqual(html, "<html>ok</html>")
+        self.assertEqual(get.call_count, 2)
+
+    def test_raises_after_429_attempts_exhausted(self):
+        rate_limited = MagicMock(status_code=429, headers={"Retry-After": "0"})
+        rate_limited.raise_for_status.side_effect = Exception("429")
+
+        with patch.object(scraper._session, "get", return_value=rate_limited) as get, \
+                patch.object(scraper.time, "sleep"):
+            with self.assertRaises(Exception):
+                fetch_liquipedia_page()
+
+        self.assertEqual(get.call_count, scraper.LIQUIPEDIA_FETCH_ATTEMPTS)
 
 
 if __name__ == "__main__":
