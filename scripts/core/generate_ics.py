@@ -15,6 +15,7 @@ from datetime import datetime, timedelta, date
 from typing import List
 
 import pytz
+import requests
 
 from config import (
     CALENDAR_FILENAME,
@@ -51,6 +52,7 @@ from scraper import (
     scrape_egamersworld,
     scrape_liquipedia,
     get_active_api,
+    get_auth_failures,
     ScraperAPI,
 )
 
@@ -227,6 +229,56 @@ def merge_stats(aggregated: ScrapStats, stats: ScrapStats) -> None:
     aggregated.skipped_invalid += stats.skipped_invalid
     aggregated.added += stats.added
     aggregated.matches.extend(stats.matches)
+
+
+AUTH_ISSUE_TITLE = "⚠️ API key de scraping inválida/expirada (HTTP 401)"
+
+
+def notify_auth_failure(providers, logger=None) -> bool:
+    """Abre issue no GitHub avisando sobre HTTP 401; nao duplica issue aberta."""
+    logger = logger or setup_logger("auth_alert")
+    token = os.getenv("GITHUB_TOKEN")
+    repo = os.getenv("GITHUB_REPOSITORY")
+    if not token or not repo:
+        logger.warning(f"401 em {', '.join(sorted(providers))} (GITHUB_TOKEN/repo ausente; sem issue)")
+        return False
+
+    api_url = f"https://api.github.com/repos/{repo}/issues"
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+    }
+    try:
+        existing = requests.get(
+            api_url, headers=headers, params={"state": "open", "per_page": 100}, timeout=15
+        )
+        existing.raise_for_status()
+        if any(issue.get("title") == AUTH_ISSUE_TITLE for issue in existing.json()):
+            return False
+
+        body = (
+            "As APIs de scraping retornaram HTTP 401 (chave invalida, expirada ou sem credito).\n\n"
+            f"Provedores: {', '.join(sorted(providers))}\n\n"
+            f"Atualize as secrets em https://github.com/{repo}/settings/secrets/actions "
+            "e feche esta issue."
+        )
+        created = requests.post(
+            api_url,
+            headers=headers,
+            json={
+                "title": AUTH_ISSUE_TITLE,
+                "body": body,
+                "assignees": [repo.split("/")[0]],
+            },
+            timeout=15,
+        )
+        created.raise_for_status()
+        logger.warning(f"Issue criada para alertar 401 em: {', '.join(sorted(providers))}")
+        return True
+    except Exception as e:
+        logger.warning(f"Falha ao criar issue de alerta 401: {type(e).__name__}: {e}")
+        return False
 
 
 def main() -> bool:
@@ -465,6 +517,10 @@ def main() -> bool:
         import traceback
         logger.error(f"Stack trace:\n{traceback.format_exc()}")
         return False
+
+    auth_failures = get_auth_failures()
+    if auth_failures:
+        notify_auth_failure(auth_failures, logger)
 
     logger.info(f"\U0001f4be Salvando {CALENDAR_FILENAME}...")
     try:

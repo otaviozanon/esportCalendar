@@ -61,6 +61,17 @@ MIN_REQUEST_INTERVAL = 1.0
 _active_api: ScraperAPI = ScraperAPI.BRIGHT_DATA
 _brightdata_failed_count = 0
 _max_brightdata_failures = 3  # Apos 3 falhas consecutivas, usa Scrape.do
+_auth_failures: Set[str] = set()
+
+
+def record_auth_failure(provider: str) -> None:
+    """Registra provedor que retornou HTTP 401 (chave invalida/expirada/sem credito)."""
+    _auth_failures.add(provider)
+
+
+def get_auth_failures() -> Set[str]:
+    """Retorna provedores com falha de autenticacao nesta execucao."""
+    return set(_auth_failures)
 
 
 def get_active_api() -> ScraperAPI:
@@ -104,6 +115,8 @@ def _fetch_brightdata(url: str, timeout: int = 60) -> Optional[str]:
         return response.text
     except requests.exceptions.HTTPError as e:
         status = e.response.status_code
+        if status == 401:
+            record_auth_failure("Bright Data")
         # Erros que indicam limite atingido ou necessidade de fallback
         if status in [402, 429, 403]:
             logger.warning(f"⚠️  Bright Data erro {status} (limite/bloqueio) - usando fallback")
@@ -128,6 +141,8 @@ def _fetch_scrapedo(url: str, timeout: int = 60, render: bool = True) -> Optiona
         params["render"] = "true"
 
     response = _session.get(SCRAPE_DO_URL, params=params, timeout=timeout)
+    if response.status_code == 401:
+        record_auth_failure("Scrape.do")
     response.raise_for_status()
     return response.text
 
