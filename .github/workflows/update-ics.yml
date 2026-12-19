@@ -6,9 +6,14 @@ on:
     # (observado: 5-11h entre execucoes, nao 10min). O script controla a
     # frequencia minima real via state.json:
     # - CS2: no maximo 1 scrape a cada 60min (Scrape.do, ~900 req/mes)
-    # - VAL/LOL/RL: 6h e 18h
+    # - VAL/LOL/RL: 0h e 12h
     - cron: "*/10 * * * *" # A cada 10 minutos
   workflow_dispatch:
+    inputs:
+      force:
+        description: "Ignorar janela de horario (scrape todos os jogos)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -39,6 +44,7 @@ jobs:
         env:
           SCRAPE_DO_API_KEY: ${{ secrets.SCRAPE_DO_API_KEY }}
           BRIGHT_DATA_API_KEY: ${{ secrets.BRIGHT_DATA_API_KEY }}
+          FORCE_RUN: ${{ inputs.force && '1' || '0' }}
         run: python scripts/core/generate_ics.py
 
       - name: Commit e Push

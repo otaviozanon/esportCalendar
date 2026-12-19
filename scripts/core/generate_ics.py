@@ -153,6 +153,9 @@ def get_run_config():
 
 def should_run_game(game_key: GameKey) -> bool:
     """Verifica se jogo deve rodar agora baseado na API ativa."""
+    if os.getenv("FORCE_RUN") == "1":
+        return True
+
     now = datetime.now(BR_TZ)
     config = get_run_config()
     state = load_state()
@@ -201,18 +204,11 @@ def should_run_game(game_key: GameKey) -> bool:
 
 
 def mark_game_as_run(game_key: GameKey) -> None:
-    """Marca jogo como executado. CS2 usa timestamp completo, outros jogos apenas data."""
+    """Marca jogo como executado com timestamp completo (controle de intervalo e hora)."""
     state = load_state()
     state.setdefault("last_run", {})
 
-    now = datetime.now(BR_TZ)
-
-    # CS2: salva timestamp completo (ISO) para controle de intervalo
-    if game_key == GameKey.CS2:
-        state["last_run"][game_key] = now.isoformat()
-    else:
-        # Outros jogos: apenas data (controle diario)
-        state["last_run"][game_key] = now.strftime("%Y-%m-%d")
+    state["last_run"][game_key] = datetime.now(BR_TZ).isoformat()
 
     save_state(state)
 
@@ -427,7 +423,7 @@ def main() -> bool:
 
             logger.info("-" * 60)
 
-            # Marca execucao (CS2 sempre marca timestamp, outros so se once_per_day)
+            # Marca execucao
             if game_key == GameKey.CS2 or cfg.once_per_day:
                 mark_game_as_run(game_key)
 
